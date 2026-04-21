@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% import "components/macros.html" as ui %}
+{% block content %}
+<div class="page-stack">
+  <header class="page-header">
+    <div>
+      <p class="page-header__eyebrow">Bills</p>
+      <h1 class="page-header__title">Operational records before they move into the archive.</h1>
+      <p class="page-header__description">Search, filter, and inspect the active working set before records move into the archive or the payment run.</p>
+    </div>
+    <div class="page-header__actions">
+      <a href="/scan" class="button button--primary">Start capture</a>
+      <a href="/archive" class="button button--ghost">Archive view</a>
+    </div>
+  </header>
+  <section class="metrics-grid">
+    {{ ui.metric_card('Unpaid volume', format_currency(unpaid_total), 'Draft and pending records', 'emerald') }}
+    {{ ui.metric_card('Due soon', due_soon|string, 'Invoices due within 6 days') }}
+    {{ ui.metric_card('Budget use', ((budget_utilization * 100) | round(0, 'common') | int)|string ~ '%', 'Against a working EUR 11k envelope') }}
+  </section>
+  {% include "fragments/bills_table.html" %}
+</div>
+{% endblock %}
+

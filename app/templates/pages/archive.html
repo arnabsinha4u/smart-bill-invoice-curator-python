@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% import "components/macros.html" as ui %}
+{% block content %}
+<div class="page-stack">
+  <header class="page-header">
+    <div>
+      <p class="page-header__eyebrow">Archive</p>
+      <h1 class="page-header__title">Historical billing records with lightweight audit handling.</h1>
+      <p class="page-header__description">Searchable archive records, status filters, and a clean CSV export surface for audit or month-end reconciliation.</p>
+    </div>
+    <div class="page-header__actions">
+      <a href="/archive/export.csv?search={{ search | urlencode }}&status={{ status_filter | urlencode }}" class="button button--primary">Export CSV</a>
+    </div>
+  </header>
+  <section class="metrics-grid">
+    {{ ui.metric_card('Stored records', archived_invoices|length|string, 'Processed invoices in the archive', 'emerald') }}
+    {{ ui.metric_card('Archive volume', format_currency(total_volume), 'Filtered total in EUR') }}
+    {{ ui.metric_card('Flagged items', flagged_count|string, 'Require follow-up during audit') }}
+  </section>
+  {% include "fragments/archive_table.html" %}
+</div>
+{% endblock %}
+

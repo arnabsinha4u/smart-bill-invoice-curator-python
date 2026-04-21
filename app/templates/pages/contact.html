@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-stack">
+  <header class="page-header page-header--stacked">
+    <div>
+      <p class="page-header__eyebrow">Contact</p>
+      <h1 class="page-header__title">Support, deployment, and security questions.</h1>
+      <p class="page-header__description">Use this page as the public operating contact surface for the app. Replace the placeholders below before production launch so auditors, operators, and customers know where to route questions.</p>
+      <p class="soft-note">Published by the Smart Bill Invoice Curator operations team. Updated <time datetime="2026-04-20">April 20, 2026</time>.</p>
+    </div>
+  </header>
+  <div class="split-grid">
+    <section class="section-card"><div class="section-card__header"><div><p class="section-card__eyebrow">Primary</p><h2 class="section-card__title">Operations contact</h2></div></div><div class="page-stack"><p class="soft-note">Email: operations@example.com</p><p class="soft-note">Hours: Monday to Friday, 09:00-17:00 CET</p><p class="soft-note">Response target: one business day for billing and configuration questions.</p></div></section>
+    <section class="section-card"><div class="section-card__header"><div><p class="section-card__eyebrow">Responsible disclosure</p><h2 class="section-card__title">Security contact</h2></div></div><div class="page-stack"><p class="soft-note">Email: security@example.com</p><p class="soft-note">Use this address for vulnerability reports, suspicious activity, or access-control concerns.</p><p class="soft-note">Include affected URL, reproduction steps, and any screenshots that clarify the issue.</p><p class="soft-note">In a production deployment, this mailbox should be monitored by the team that can actually rotate secrets, revoke access, and patch the live environment.</p></div></section>
+  </div>
+  <section class="section-card">
+    <div class="section-card__header"><div><p class="section-card__eyebrow">Checklist</p><h2 class="section-card__title">Before you go live</h2></div></div>
+    <div class="page-stack">
+      <ul class="tips-list">
+        <li>Replace the placeholder email addresses with monitored inboxes.</li>
+        <li>Add your company or team name to the footer and metadata if this is customer-facing.</li>
+        <li>Publish the final privacy and retention details that match your deployment.</li>
+      </ul>
+      <p class="soft-note">Enterprise-facing products are usually judged as much by their contact and escalation posture as by their UI polish. A clear public support surface reduces audit friction, improves trust, and gives security researchers a responsible disclosure path.</p>
+      <p class="soft-note">That is why this repo keeps a public contact surface separate from the invoice workspace itself: discoverability and operational trust belong on the public web, while sensitive billing actions stay on private routes.</p>
+      <div class="cluster">
+        <a href="/privacy" class="button button--ghost">Review privacy</a>
+        <a href="/about" class="button button--quiet">Read architecture</a>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}
+

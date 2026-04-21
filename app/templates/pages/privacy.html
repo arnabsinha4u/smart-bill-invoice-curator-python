@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-stack">
+  <header class="page-header page-header--stacked">
+    <div>
+      <p class="page-header__eyebrow">Privacy</p>
+      <h1 class="page-header__title">How the app handles documents, sessions, and stored invoice records.</h1>
+      <p class="page-header__description">This page is a deployment-oriented privacy summary. Replace or extend it with your organization’s final legal language before processing production data.</p>
+      <p class="soft-note">Published by the Smart Bill Invoice Curator operations team. Updated <time datetime="2026-04-20">April 20, 2026</time>.</p>
+    </div>
+  </header>
+  <div class="split-grid">
+    <section class="section-card"><div class="section-card__header"><div><p class="section-card__eyebrow">Extraction</p><h2 class="section-card__title">Document processing</h2></div></div><ul class="tips-list"><li>Uploaded files are processed to extract structured invoice data for review.</li><li>Preview images are used in the private workspace review flow and are not persisted to the database.</li><li>Live extraction requests are sent only from the server route after validation and access checks.</li></ul></section>
+    <section class="section-card"><div class="section-card__header"><div><p class="section-card__eyebrow">Database</p><h2 class="section-card__title">Stored records</h2></div></div><ul class="tips-list"><li>Approved invoice data is stored in the private `smart_bill_invoice_curator` schema.</li><li>Browser roles do not get direct privileges on those base tables.</li><li>Retention and deletion policies depend on the Postgres deployment you connect through `DATABASE_URL`.</li></ul></section>
+  </div>
+  <div class="split-grid">
+    <section class="section-card"><div class="section-card__header"><div><p class="section-card__eyebrow">Access control</p><h2 class="section-card__title">Session handling</h2></div></div><ul class="tips-list"><li>When enabled, workspace access uses same-site, HTTP-only, HMAC-signed session cookies.</li><li>Session tokens expire after 12 hours and can be revoked by signing out.</li><li>Set a 32+ character `APP_SESSION_SECRET` and rotate it if you suspect compromise.</li></ul></section>
+    <section class="section-card"><div class="section-card__header"><div><p class="section-card__eyebrow">Deployment</p><h2 class="section-card__title">Your responsibilities</h2></div></div><div class="page-stack"><ul class="tips-list"><li>Publish your real contact details and lawful basis for processing before production use.</li><li>Decide how long invoice records and logs should be retained in your environment.</li><li>Review third-party processing terms for Groq and any Postgres host you choose.</li></ul><p class="soft-note">This repository provides the technical privacy posture, but the final legal position depends on your deployment, retention policy, and vendor agreements. Treat this page as the baseline technical disclosure, then extend it to match your actual operating environment.</p></div></section>
+  </div>
+</div>
+{% endblock %}
+

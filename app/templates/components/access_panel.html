@@ -1,0 +1,87 @@
+{% import "components/macros.html" as ui %}
+{% set is_login_page = request.url.path == '/login' %}
+{% set panel_class = 'access-panel access-panel--compact' if compact else 'access-panel' %}
+{% set protected_surfaces = [] %}
+{% if session.protection.database %}{% set _ = protected_surfaces.append('private database') %}{% endif %}
+{% if session.protection.extraction %}{% set _ = protected_surfaces.append('live extraction') %}{% endif %}
+{% set surface_summary = protected_surfaces|join(' and ') if protected_surfaces else 'demo mode' %}
+
+{% if not session.configured %}
+<section class="{{ panel_class }}">
+  <div class="stacked-header">
+    <div>
+      <p class="section-card__eyebrow">Workspace access</p>
+      <h2>{% if session.protection.database or session.protection.extraction %}Configuration required{% else %}Open demo workspace{% endif %}</h2>
+    </div>
+    {{ ui.status_pill('Security setup incomplete' if session.protection.database or session.protection.extraction else 'Auth optional', True) }}
+  </div>
+  <p class="soft-note">
+    {% if session.protection.database or session.protection.extraction %}
+      Protected features are enabled, but `APP_USERNAME`, `APP_PASSWORD_HASH`, and a 32+ character `APP_SESSION_SECRET` are still missing.
+    {% else %}
+      Application-level sign-in is optional until you enable live extraction or the private database connection.
+    {% endif %}
+  </p>
+  {% if not compact %}
+  <p class="soft-note">
+    Generate a password hash with <code>python -c "from app.security import create_password_hash; print(create_password_hash('your-password'))"</code>
+    and add the credentials to your environment.
+  </p>
+  {% endif %}
+</section>
+{% elif session.authenticated %}
+<section class="{{ panel_class }}">
+  <div class="stacked-header">
+    <div>
+      <p class="section-card__eyebrow">Workspace access</p>
+      <h2>{% if compact %}Secure workspace active{% else %}Signed in to secure operations{% endif %}</h2>
+    </div>
+    {{ ui.status_pill('Session active', True) }}
+  </div>
+  <p class="soft-note">{{ session.username or 'Authorized operator' }} can use {{ surface_summary }}.</p>
+  <div class="cluster">
+    <form hx-post="/login/logout" hx-swap="none">
+      <input type="hidden" name="compact" value="{{ 1 if compact else 0 }}">
+      <button type="submit" class="button button--ghost">Sign out</button>
+    </form>
+    <a href="{{ '/dashboard' if is_login_page else '/login' }}" class="button button--quiet">{{ 'Go to dashboard' if is_login_page else 'Open access page' }}</a>
+  </div>
+  {% if error %}
+  <p class="soft-note soft-note--danger" role="status" aria-live="polite">{{ error }}</p>
+  {% endif %}
+</section>
+{% else %}
+<section class="{{ panel_class }}">
+  <div class="stacked-header">
+    <div>
+      <p class="section-card__eyebrow">Workspace access</p>
+      <h2>{% if compact %}Unlock secure actions{% else %}Sign in to private invoice operations{% endif %}</h2>
+    </div>
+    {{ ui.status_pill('Protected', True) }}
+  </div>
+  <p class="soft-note">
+    Sign in to use {{ surface_summary }}. Session cookies stay same-site, HTTP-only, and expire after 12 hours.
+  </p>
+  <form class="page-stack" hx-post="/login/panel" hx-target="closest .access-panel" hx-swap="outerHTML">
+    <input type="hidden" name="compact" value="{{ 1 if compact else 0 }}">
+    <div class="field-grid field-grid--single">
+      <div class="field">
+        <label for="{{ 'workspace-username-compact' if compact else 'workspace-username' }}">Username</label>
+        <input id="{{ 'workspace-username-compact' if compact else 'workspace-username' }}" name="username" autocomplete="username">
+      </div>
+      <div class="field">
+        <label for="{{ 'workspace-password-compact' if compact else 'workspace-password' }}">Password</label>
+        <input id="{{ 'workspace-password-compact' if compact else 'workspace-password' }}" name="password" type="password" autocomplete="current-password">
+      </div>
+    </div>
+    <div class="cluster">
+      <button type="submit" class="button button--primary">Unlock workspace</button>
+      <a href="{{ '/dashboard' if is_login_page else '/login' }}" class="button button--quiet">{{ 'Back to dashboard' if is_login_page else 'Open access page' }}</a>
+    </div>
+  </form>
+  {% if error %}
+  <p class="soft-note soft-note--danger" role="status" aria-live="polite">{{ error }}</p>
+  {% endif %}
+</section>
+{% endif %}
+

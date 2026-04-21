@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-stack">
+  <header class="page-header page-header--stacked">
+    <div>
+      <p class="page-header__eyebrow">Secure access</p>
+      <h1 class="page-header__title">Unlock the protected workspace when live services are enabled.</h1>
+      <p class="page-header__description">Database-backed invoice data and live Groq extraction stay on server boundaries. This page issues the short-lived session cookie that unlocks those routes for authorized operators.</p>
+      <p class="soft-note">Published by the Smart Bill Invoice Curator operations team. Updated <time datetime="2026-04-20">April 20, 2026</time>.</p>
+    </div>
+  </header>
+  <div class="split-grid split-grid--balanced">
+    {% set compact = False %}
+    {% include "components/access_panel.html" %}
+    <section class="section-card">
+      <div class="section-card__header"><div><p class="section-card__eyebrow">What this protects</p><h2 class="section-card__title">Operational boundaries</h2></div></div>
+      <div class="page-stack">
+        <ul class="tips-list">
+          <li>The browser never receives direct credentials to the private database schema.</li>
+          <li>Live extraction requests are same-origin, rate-limited, and validated before they reach Groq.</li>
+          <li>Operational routes are intentionally disallowed in robots.txt so only public trust pages get indexed.</li>
+        </ul>
+        <p class="soft-note">This is an app-level control for a single protected workspace, not a full enterprise identity layer. If you need per-user authorization, audit trails, or SSO, the next step is integrating a real identity provider above the same private-schema architecture.</p>
+        <p class="soft-note">Session cookies are intentionally short-lived and same-site so the login surface stays simple. The control is designed to protect a small operations workspace, not to replace a mature IAM platform.</p>
+        <p class="soft-note">For larger deployments, keep the same database and API boundaries but swap this lightweight access page for your organization’s preferred identity provider and audit tooling.</p>
+        <div class="cluster">
+          <a href="/dashboard" class="button button--ghost">Open dashboard</a>
+          <a href="/privacy" class="button button--quiet">Review privacy posture</a>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}
+

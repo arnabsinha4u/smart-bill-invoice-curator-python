@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% import "components/macros.html" as ui %}
+{% block content %}
+<div class="page-stack">
+  <header class="page-header">
+    <div>
+      <p class="page-header__eyebrow">Extraction review</p>
+      <h1 class="page-header__title">Validate extraction before it enters the ledger.</h1>
+      <p class="page-header__description">Review the document, correct structured fields, confirm each line item, and decide whether the record stays active or moves straight into the archive.</p>
+    </div>
+    <div class="page-header__actions">
+      <a href="/scan" class="button button--ghost">Back to scan</a>
+      {{ ui.status_pill((draft.confidence | round | int) ~ '% confidence') }}
+    </div>
+  </header>
+
+  {% if session.protection.database and not session.authenticated %}
+  <section class="notice-card">
+    <div><p class="section-card__eyebrow">Protected persistence</p><h2 class="section-card__title">Saving to the private database is locked.</h2></div>
+    <p class="soft-note">This environment is configured to store invoices in the private schema. Sign in before saving draft or archived records.</p>
+    <div class="cluster">
+      <a href="/login" class="button button--primary">Unlock workspace</a>
+      <a href="/privacy" class="button button--ghost">Review data handling</a>
+    </div>
+  </section>
+  {% endif %}
+
+  <div class="review-grid">
+    <section class="section-card">
+      <div class="section-card__header"><div><p class="section-card__eyebrow">Reference</p><h2 class="section-card__title">Document preview</h2></div></div>
+      <div class="preview-panel">
+        <div class="preview-frame">
+          {% if draft.previewDataUrl %}
+          <img src="{{ draft.previewDataUrl }}" alt="Uploaded bill preview" loading="lazy" decoding="async">
+          {% else %}
+          <div class="page-stack"><p class="soft-note">{{ draft.fileName }}</p><p class="soft-note">No visual preview is available for this document type. Review the extracted fields and totals on the right.</p></div>
+          {% endif %}
+        </div>
+        <ul class="issue-list">{% for issue in draft.issues %}<li>{{ issue }}</li>{% endfor %}</ul>
+      </div>
+    </section>
+
+    <section class="section-card">
+      {% include "fragments/review_form_shell.html" %}
+    </section>
+  </div>
+</div>
+{% endblock %}
+

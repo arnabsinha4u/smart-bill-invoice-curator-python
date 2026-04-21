@@ -1,0 +1,44 @@
+{% macro icon(name, classes='') -%}
+  {% if name == 'home' -%}
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="{{ classes }}"><path d="M3.75 10.5 12 4l8.25 6.5"></path><path d="M6.75 9.75v9h10.5v-9"></path><path d="M10.25 18.75v-5.25h3.5v5.25"></path></svg>
+  {% elif name == 'receipt' -%}
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="{{ classes }}"><path d="M7.5 4.75h9v14.5l-2.25-1.5-2.25 1.5-2.25-1.5-2.25 1.5z"></path><path d="M9.5 9h5"></path><path d="M9.5 12h5"></path><path d="M9.5 15h3.25"></path></svg>
+  {% elif name == 'camera' -%}
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="{{ classes }}"><path d="M4.5 8.25h3l1.25-2h6.5l1.25 2h3v9.5H4.5z"></path><circle cx="12" cy="13" r="3.25"></circle></svg>
+  {% elif name == 'check-sheet' -%}
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="{{ classes }}"><path d="M7.25 4.75h9.5v14.5h-9.5z"></path><path d="M9.5 9h5"></path><path d="m9.5 13 1.5 1.5 3-3"></path></svg>
+  {% elif name == 'archive' -%}
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="{{ classes }}"><path d="M4.75 7.25h14.5v3H4.75z"></path><path d="M6.75 10.25h10.5v8.5H6.75z"></path><path d="M10 13.5h4"></path></svg>
+  {% elif name == 'search' -%}
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="{{ classes }}"><circle cx="11" cy="11" r="5.25"></circle><path d="m15 15 4 4"></path></svg>
+  {% elif name == 'user' -%}
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="{{ classes }}"><circle cx="12" cy="8.25" r="3"></circle><path d="M5.5 18.5c1.2-2.75 3.3-4.25 6.5-4.25s5.3 1.5 6.5 4.25"></path></svg>
+  {% elif name == 'shield' -%}
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="{{ classes }}"><path d="M12 4.25c2.2 1.6 4.75 2.4 7 2.5v4.5c0 4.25-2.8 6.9-7 8.5-4.2-1.6-7-4.25-7-8.5v-4.5c2.25-.1 4.8-.9 7-2.5Z"></path><path d="m9.5 12.25 1.75 1.75 3.5-3.5"></path></svg>
+  {% elif name == 'lock' -%}
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="{{ classes }}"><rect x="6.25" y="10.25" width="11.5" height="8.5" rx="1.75"></rect><path d="M8.5 10.25V8.5a3.5 3.5 0 0 1 7 0v1.75"></path></svg>
+  {% endif -%}
+{%- endmacro %}
+
+{% macro status_pill(status, subtle=False) -%}
+  {% set normalized = status|lower %}
+  {% if 'locked' in normalized or 'error' in normalized or 'flag' in normalized %}
+    {% set modifier = 'status-pill--flagged' %}
+  {% elif 'draft' in normalized or 'demo' in normalized %}
+    {% set modifier = 'status-pill--draft' %}
+  {% elif 'pending' in normalized or 'saving' in normalized or 'review' in normalized %}
+    {% set modifier = 'status-pill--pending' %}
+  {% else %}
+    {% set modifier = 'status-pill--verified' %}
+  {% endif %}
+  <span class="status-pill {{ modifier }}{% if subtle %} status-pill--subtle{% endif %}">{{ status }}</span>
+{%- endmacro %}
+
+{% macro metric_card(label, value, detail, accent=None) -%}
+  <article class="metric-card{% if accent == 'emerald' %} metric-card--emerald{% endif %}">
+    <p class="metric-card__label">{{ label }}</p>
+    <p class="metric-card__value">{{ value }}</p>
+    <p class="metric-card__detail">{{ detail }}</p>
+  </article>
+{%- endmacro %}
+

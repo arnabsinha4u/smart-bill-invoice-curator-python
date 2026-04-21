@@ -1,0 +1,22 @@
+<div class="table__details">
+  <div class="bill-breakdown">
+    <div class="bill-breakdown__head">
+      <span>Item breakdown</span>
+      <span>{{ format_currency(invoice.taxAmount) }} VAT total</span>
+    </div>
+    {% for item in invoice.lineItems %}
+    <div class="bill-breakdown__row">
+      <div>
+        <p class="bill-breakdown__title">{{ item.description }}</p>
+        <p class="bill-breakdown__meta">{{ format_quantity(item.quantity) }} × {{ format_currency(item.unitNetAmount) }} net each</p>
+      </div>
+      <div class="bill-breakdown__values">
+        <p class="bill-breakdown__value">Net {{ format_currency(item.netAmount) }}</p>
+        <p class="bill-breakdown__meta">VAT {{ '%.2f'|format(item.taxRate) }}% • Gross {{ format_currency(item.grossAmount) }}</p>
+        <p class="bill-breakdown__meta">Gross per unit {{ format_currency(get_unit_gross_amount(item)) }}</p>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+

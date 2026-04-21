@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% import "components/macros.html" as ui %}
+
+{% block extra_head %}
+<script type="application/ld+json" nonce="{{ csp_nonce }}">{{ json_dumps(structured_data) | safe }}</script>
+{% endblock %}
+
+{% block content %}
+<div class="page-stack">
+  <section class="landing-hero">
+    <div class="landing-hero__copy">
+      <p class="page-header__eyebrow">Private-by-default invoice operations</p>
+      <h1 class="landing-hero__title">A responsive invoice workspace shaped by a simple, high-trust design system.</h1>
+      <p class="page-header__description landing-hero__body">
+        Smart Bill Invoice Curator pairs mobile capture, AI-assisted extraction, review, and archive-ready persistence with a private Postgres schema.
+        The public pages remain indexable for trust and discovery while operational routes stay out of crawler scope and behind app-level controls when secure services are enabled.
+      </p>
+      <div class="cluster">
+        <a href="/dashboard" class="button button--primary">Open dashboard</a>
+        <a href="/login" class="button button--ghost">Secure access</a>
+      </div>
+      <div class="cluster">
+        {{ ui.status_pill('Private schema smart_bill_invoice_curator', True) }}
+        {{ ui.status_pill('Routed through server-side Postgres', True) }}
+      </div>
+      <p class="soft-note">
+        Published by the Smart Bill Invoice Curator operations team. Updated <time datetime="2026-04-20">April 20, 2026</time>.
+      </p>
+    </div>
+
+    <div class="landing-hero__panel">
+      <div class="landing-stat">
+        <p class="section-card__eyebrow">Flow</p>
+        <p class="landing-stat__value">Scan → Review → Bills → Archive</p>
+        <p class="soft-note">A single responsive workspace keeps intake, exception handling, and ledger confirmation in one loop.</p>
+      </div>
+      <div class="landing-stat landing-stat--accent">
+        <p class="section-card__eyebrow">Security</p>
+        <p class="landing-stat__value">Browser roles never touch base tables</p>
+        <p class="soft-note">Public metadata and trust pages are indexable. Database writes and live extraction stay on server-only boundaries.</p>
+      </div>
+      <div class="control-sample">
+        <p class="section-card__eyebrow">Mobile shell</p>
+        <div class="mini-nav" aria-hidden="true">
+          <span class="mini-nav__item mini-nav__item--active">{{ ui.icon('home') }}</span>
+          <span class="mini-nav__item">{{ ui.icon('search') }}</span>
+          <span class="mini-nav__item">{{ ui.icon('user') }}</span>
+        </div>
+        <p class="soft-note">Bottom navigation stays thumb-friendly with 44px+ touch targets and a clear active state.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="metrics-grid">
+    {{ ui.metric_card('Private storage', 'Schema-isolated', 'Base tables live in smart_bill_invoice_curator, not public.', 'emerald') }}
+    {{ ui.metric_card('Responsive UX', 'Desktop + mobile', 'Camera-first on phones and editorial tables on larger screens.') }}
+    {{ ui.metric_card('Trust surface', 'SEO ready', 'Canonical metadata, sitemap, robots, OG images, and legal pages included.') }}
+  </section>
+
+  <section class="design-board">
+    <section class="section-card">
+      <div class="section-card__header">
+        <div>
+          <p class="section-card__eyebrow">System</p>
+          <h2 class="section-card__title">Design tokens</h2>
+        </div>
+      </div>
+      <div class="token-grid">
+        <article class="token-card token-card--primary"><div class="token-card__header"><span>Primary</span><strong>#059669</strong></div><div class="token-card__scale token-card__scale--primary" aria-hidden="true"></div></article>
+        <article class="token-card token-card--secondary"><div class="token-card__header"><span>Secondary</span><strong>#334155</strong></div><div class="token-card__scale token-card__scale--secondary" aria-hidden="true"></div></article>
+        <article class="token-card token-card--tertiary"><div class="token-card__header"><span>Tertiary</span><strong>#0EA5E9</strong></div><div class="token-card__scale token-card__scale--tertiary" aria-hidden="true"></div></article>
+        <article class="token-card token-card--neutral"><div class="token-card__header"><span>Neutral</span><strong>#475569</strong></div><div class="token-card__scale token-card__scale--neutral" aria-hidden="true"></div></article>
+      </div>
+    </section>
+
+    <section class="section-card">
+      <div class="section-card__header">
+        <div>
+          <p class="section-card__eyebrow">Patterns</p>
+          <h2 class="section-card__title">Controls and readability</h2>
+        </div>
+      </div>
+      <div class="control-grid">
+        <div class="control-sample" aria-hidden="true">
+          <p class="section-card__eyebrow">Buttons</p>
+          <div class="cluster">
+            <span class="button button--primary">Primary</span>
+            <span class="button button--ghost">Secondary</span>
+            <span class="button button--quiet">Outlined</span>
+          </div>
+        </div>
+        <div class="control-sample">
+          <p class="section-card__eyebrow">Search</p>
+          <div class="search-field search-field--sample" aria-hidden="true">
+            <div class="search-input search-input--static">Search invoices</div>
+          </div>
+        </div>
+        <div class="control-sample">
+          <p class="section-card__eyebrow">Workflow density</p>
+          <div class="flow-bars" aria-hidden="true">
+            <span class="flow-bars__bar flow-bars__bar--primary"></span>
+            <span class="flow-bars__bar flow-bars__bar--secondary"></span>
+            <span class="flow-bars__bar flow-bars__bar--tertiary"></span>
+          </div>
+          <p class="soft-note">The interface uses calm surfaces, deliberate color accents, and strong typography so finance operators can scan faster.</p>
+        </div>
+      </div>
+    </section>
+  </section>
+
+  <section class="split-grid">
+    <section class="section-card">
+      <div class="section-card__header">
+        <div>
+          <p class="section-card__eyebrow">Architecture</p>
+          <h2 class="section-card__title">Why it is built this way</h2>
+        </div>
+      </div>
+      <div class="page-stack">
+        <p class="soft-note">
+          Enterprise finance apps usually keep their base tables on the narrowest possible surface. This implementation follows that pattern with a private schema, server-only database connectivity, same-origin route guards, and session-gated access when live services are enabled.
+        </p>
+        <ul class="tips-list">
+          <li>Uploads run through bounded request validation and rate limiting.</li>
+          <li>Session cookies are same-site, HTTP-only, and HMAC-signed.</li>
+          <li>Robots disallow operational routes while trust pages stay crawlable.</li>
+        </ul>
+      </div>
+    </section>
+    <section class="section-card">
+      <div class="section-card__header">
+        <div>
+          <p class="section-card__eyebrow">Operations</p>
+          <h2 class="section-card__title">Who it is for</h2>
+        </div>
+      </div>
+      <div class="page-stack">
+        <p class="soft-note">Small finance and operations teams that need faster invoice capture without turning the browser into a privileged data client. The UI stays lightweight, the content is indexable, and the actual ledger boundaries remain private.</p>
+        <div class="cluster">
+          {{ ui.status_pill('WCAG-aware controls', True) }}
+          {{ ui.status_pill('Responsive mobile capture', True) }}
+          {{ ui.status_pill('Server-only persistence', True) }}
+        </div>
+        <div class="cluster">
+          <a href="/about" class="button button--ghost">Read architecture</a>
+          <a href="/contact" class="button button--quiet">Contact operations</a>
+        </div>
+      </div>
+    </section>
+  </section>
+</div>
+{% endblock %}
+

@@ -1,0 +1,75 @@
+<div class="section-card__header">
+  <div><p class="section-card__eyebrow">Step 02/03</p><h2 class="section-card__title">Verify bill data</h2></div>
+  <button type="button" class="button button--ghost" data-add-line-item>Add line item</button>
+</div>
+<div class="review-panel" id="review-form-shell">
+  <form id="review-draft-form" class="page-stack" data-review-form hx-post="/review/draft" hx-trigger="change delay:400ms, input changed delay:500ms" hx-swap="none">
+    <div class="field-grid">
+      <div class="field"><label for="vendor-name">Vendor name</label><input id="vendor-name" name="vendor_name" value="{{ draft.vendorName }}"></div>
+      <div class="field"><label for="invoice-number">Invoice number</label><input id="invoice-number" name="invoice_number" value="{{ draft.invoiceNumber }}"></div>
+      <div class="field"><label for="invoice-date">Invoice date</label><input id="invoice-date" name="invoice_date" type="date" value="{{ draft.invoiceDate }}"></div>
+      <div class="field"><label for="due-date">Due date</label><input id="due-date" name="due_date" type="date" value="{{ draft.dueDate or '' }}"></div>
+      <div class="field"><label for="category">Category</label><select id="category" name="category">{% for category in ['Software','Utilities','Rent','Travel','Office Supplies','Professional Services','Shipping','Uncategorized'] %}<option value="{{ category }}"{% if draft.category == category %} selected{% endif %}>{{ category }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="currency">Currency</label><input id="currency" value="EUR" readonly></div>
+      <div class="field field--full"><label for="notes">Notes</label><textarea id="notes" name="notes" rows="3">{{ draft.notes or '' }}</textarea></div>
+    </div>
+
+    <div class="line-items" data-line-items-container>
+      {% for item in draft.lineItems %}
+      <div class="line-item" data-line-item>
+        <input type="hidden" name="line_item_id" value="{{ item.id }}">
+        <div class="field">
+          <label for="line-item-description-{{ item.id }}">Description</label>
+          <input id="line-item-description-{{ item.id }}" name="line_item_description" value="{{ item.description }}" data-line-item-description>
+        </div>
+        <div class="field">
+          <label for="line-item-quantity-{{ item.id }}">Quantity</label>
+          <input id="line-item-quantity-{{ item.id }}" name="line_item_quantity" type="number" step="0.001" min="0" value="{{ item.quantity }}" data-line-item-quantity>
+        </div>
+        <div class="field">
+          <label for="line-item-unit-net-{{ item.id }}">Unit net</label>
+          <input id="line-item-unit-net-{{ item.id }}" name="line_item_unit_net" type="number" step="0.01" min="0" value="{{ item.unitNetAmount }}" data-line-item-unit-net>
+        </div>
+        <div class="field">
+          <label for="line-item-tax-{{ item.id }}">VAT %</label>
+          <input id="line-item-tax-{{ item.id }}" name="line_item_tax" type="number" step="0.01" value="{{ item.taxRate }}" data-line-item-tax>
+        </div>
+        <div class="line-item__summary">
+          <p class="line-item__summary-title" data-line-item-summary-title>{{ format_quantity(item.quantity) }} × {{ format_currency(item.unitNetAmount) }} net</p>
+          <p class="line-item__summary-copy" data-line-item-summary-net>Line net {{ format_currency(item.netAmount) }} • Unit gross {{ format_currency(get_unit_gross_amount(item)) }}</p>
+          <p class="line-item__summary-copy" data-line-item-summary-gross>Line gross {{ format_currency(item.grossAmount) }}</p>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <template id="line-item-template">
+      <div class="line-item" data-line-item>
+        <input type="hidden" name="line_item_id" value="">
+        <div class="field"><label>Description</label><input name="line_item_description" value="Manual entry" data-line-item-description></div>
+        <div class="field"><label>Quantity</label><input name="line_item_quantity" type="number" step="0.001" min="0" value="1" data-line-item-quantity></div>
+        <div class="field"><label>Unit net</label><input name="line_item_unit_net" type="number" step="0.01" min="0" value="0" data-line-item-unit-net></div>
+        <div class="field"><label>VAT %</label><input name="line_item_tax" type="number" step="0.01" value="21" data-line-item-tax></div>
+        <div class="line-item__summary">
+          <p class="line-item__summary-title" data-line-item-summary-title>1 × EUR 0,00 net</p>
+          <p class="line-item__summary-copy" data-line-item-summary-net>Line net EUR 0,00 • Unit gross EUR 0,00</p>
+          <p class="line-item__summary-copy" data-line-item-summary-gross>Line gross EUR 0,00</p>
+        </div>
+      </div>
+    </template>
+
+    {% if save_error %}
+    <p class="soft-note soft-note--danger" role="status" aria-live="polite">{{ save_error }}</p>
+    {% endif %}
+
+    <div class="review-totals">
+      <div class="review-totals__row"><span>Total net</span><strong data-total-net>{{ format_currency(draft.totalNet) }}</strong></div>
+      <div class="review-totals__row"><span>Total VAT</span><strong data-total-tax>{{ format_currency(draft.totalTax) }}</strong></div>
+      <div class="review-totals__row"><span>Total gross</span><strong data-total-gross>{{ format_currency(draft.totalGross) }}</strong></div>
+    </div>
+  </form>
+  <div class="cluster">
+    <button type="button" class="button button--ghost" hx-post="/review/save" hx-include="#review-draft-form" hx-target="#review-form-shell" hx-swap="outerHTML" hx-vals='{"mode":"draft"}' {% if session.protection.database and not session.authenticated %}disabled{% endif %}>Save as draft</button>
+    <button type="button" class="button button--primary" hx-post="/review/save" hx-include="#review-draft-form" hx-target="#review-form-shell" hx-swap="outerHTML" hx-vals='{"mode":"archive"}' {% if session.protection.database and not session.authenticated %}disabled{% endif %}>Confirm &amp; archive</button>
+  </div>
+</div>

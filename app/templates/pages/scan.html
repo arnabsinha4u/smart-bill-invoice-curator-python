@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% import "components/macros.html" as ui %}
+{% block content %}
+<div class="page-stack">
+  <header class="page-header page-header--stacked">
+    <div>
+      <p class="page-header__eyebrow">Scan &amp; upload</p>
+      <h1 class="page-header__title">Document intake with one path for camera, files, and validated extraction.</h1>
+      <p class="page-header__description">Camera-first on phones, live preview on desktop, and a direct hand-off into review without turning the browser into a privileged data client.</p>
+    </div>
+  </header>
+
+  {% if session.protection.extraction and not session.authenticated %}
+  <section class="notice-card">
+    <div><p class="section-card__eyebrow">Secure action required</p><h2 class="section-card__title">Live extraction is locked until you sign in.</h2></div>
+    <p class="soft-note">This environment has live extraction enabled. Unlock the protected workspace before sending invoice content to the extraction route.</p>
+    <div class="cluster">
+      <a href="/login" class="button button--primary">Unlock workspace</a>
+      <a href="/about" class="button button--ghost">Review architecture</a>
+    </div>
+  </section>
+  {% endif %}
+
+  <div class="upload-grid">
+    <section class="section-card">
+      <div class="section-card__header"><div><p class="section-card__eyebrow">Step 01</p><h2 class="section-card__title">Upload document</h2></div></div>
+      <div class="page-stack">
+        <form class="upload-zone" data-scan-form hx-post="/scan/upload" hx-encoding="multipart/form-data" hx-target="#scan-feedback" hx-swap="innerHTML">
+          <p class="section-card__title">Place your bill on a flat surface or choose a file.</p>
+          <p class="upload-zone__subtext">JPEG, PNG, and PDF are supported. Image files go through Groq vision. PDF files use text extraction first, then Groq for structured parsing.</p>
+          <input id="scan-file-input" name="document" type="file" accept="image/png,image/jpeg,application/pdf" class="visually-hidden-input" data-upload-input {% if session.protection.extraction and not session.authenticated %}disabled{% endif %}>
+          <div class="upload-zone__actions">
+            <button type="button" class="button button--primary" data-open-camera {% if session.protection.extraction and not session.authenticated %}disabled{% endif %}>Open camera</button>
+            <label for="scan-file-input" class="button button--ghost{% if session.protection.extraction and not session.authenticated %} button--disabled{% endif %}" aria-disabled="{{ 'true' if session.protection.extraction and not session.authenticated else 'false' }}">Browse files</label>
+            <button type="submit" class="button button--quiet" {% if session.protection.extraction and not session.authenticated %}disabled{% endif %}>Process selection</button>
+          </div>
+          <ul class="tips-list">
+            <li>Avoid shadows and hold the camera directly above the bill.</li>
+            <li>Keep all corners visible for better line-item extraction.</li>
+            <li>Every amount is normalized to EUR in the review step.</li>
+            <li>On mobile, the file picker can use native camera capture for image inputs.</li>
+            <li>On desktop, the primary button opens a live camera preview and captures a still photo.</li>
+          </ul>
+        </form>
+        <div id="scan-feedback" data-scan-error>
+          {% include "fragments/scan_feedback.html" %}
+        </div>
+      </div>
+    </section>
+
+    <div class="page-stack">
+      <section class="section-card camera-panel" data-camera-panel hidden>
+        <div class="section-card__header">
+          <div><p class="section-card__eyebrow">Desktop camera</p><h2 class="section-card__title">Camera capture</h2></div>
+          <button type="button" class="button button--quiet" data-close-camera>Close</button>
+        </div>
+        <div class="camera-frame">
+          <video class="camera-frame__video" data-camera-video autoplay playsinline muted></video>
+          <div class="camera-frame__loading" data-camera-loading hidden>Starting camera…</div>
+        </div>
+        <div class="camera-panel__actions">
+          <button type="button" class="button button--primary" data-capture-camera>Capture photo</button>
+          <label for="scan-file-input" class="button button--ghost">Use file picker instead</label>
+        </div>
+      </section>
+
+      <section class="section-card">
+        <div class="section-card__header"><div><p class="section-card__eyebrow">Live intake</p><h2 class="section-card__title">Recent preview</h2></div></div>
+        <div class="preview-panel">
+          <div class="preview-frame" data-scan-preview-frame>
+            <img src="{{ draft.previewDataUrl if draft and draft.previewDataUrl else '' }}" alt="Selected bill preview" loading="lazy" decoding="async" data-scan-preview {% if not draft or not draft.previewDataUrl %}hidden{% endif %}>
+            <p class="soft-note" data-scan-preview-placeholder {% if draft and draft.previewDataUrl %}hidden{% endif %}>Choose an image to preview it here. PDF uploads skip preview and go directly to extraction.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section-card">
+        <div class="section-card__header"><div><p class="section-card__eyebrow">Activity</p><h2 class="section-card__title">Recent scans</h2></div></div>
+        <div class="list">
+          {% if recent_scans %}
+            {% for invoice in recent_scans %}
+            <article class="list-row">
+              <div>
+                <p class="list-row__title">{{ invoice.vendorName }}</p>
+                <p class="list-row__meta">{{ format_short_date(invoice.invoiceDate) }} • {{ invoice.category }}</p>
+              </div>
+              <div class="list-row__value">
+                <p class="list-row__title">{{ format_currency(invoice.grossAmount) }}</p>
+                {{ ui.status_pill(invoice.status) }}
+              </div>
+            </article>
+            {% endfor %}
+          {% else %}
+          <div class="empty-state empty-state--compact"><p>No captured invoices yet. Use the upload panel to create the first review draft.</p></div>
+          {% endif %}
+        </div>
+      </section>
+
+      <section class="section-card">
+        <div class="section-card__header"><div><p class="section-card__eyebrow">Quality</p><h2 class="section-card__title">Capture guidance</h2></div></div>
+        <ul class="tips-list">
+          <li>Flatten the paper, avoid low light, and crop tightly to the invoice edges.</li>
+          <li>Use PDF uploads when you already have a digital bill and want cleaner text extraction.</li>
+          <li>Sign in before capture when live extraction is protected in this environment.</li>
+        </ul>
+      </section>
+    </div>
+  </div>
+</div>
+{% endblock %}
+

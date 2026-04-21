@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title">
+  <title>Smart Bill Invoice Curator</title>
+  <rect width="128" height="128" rx="28" fill="#11233d" />
+  <path d="M34 28h42l18 18v54c0 6.6-5.4 12-12 12H34c-6.6 0-12-5.4-12-12V40c0-6.6 5.4-12 12-12Z" fill="#eaf0fb"/>
+  <path d="M76 28v18h18" fill="none" stroke="#11233d" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M40 63h48M40 82h30" fill="none" stroke="#059669" stroke-width="8" stroke-linecap="round"/>
+  <circle cx="89" cy="91" r="16" fill="#0ea5e9"/>
+  <path d="M82 91h14" stroke="#f8fffd" stroke-width="7" stroke-linecap="round"/>
+</svg>
+

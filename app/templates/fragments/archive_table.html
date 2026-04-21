@@ -1,0 +1,47 @@
+{% import "components/macros.html" as ui %}
+<section class="section-card" id="archive-table-shell">
+  <div class="section-card__header">
+    <div><p class="section-card__eyebrow">History</p><h2 class="section-card__title">Archived records</h2></div>
+    <form class="cluster" hx-get="/archive" hx-target="#archive-table-shell" hx-swap="outerHTML" hx-push-url="true">
+      <label class="search-field" for="archive-search-input">
+        <span class="visually-hidden">Search archived invoices</span>
+        <input id="archive-search-input" class="search-input" type="search" name="search" value="{{ search }}" placeholder="Search archive" hx-trigger="input changed delay:350ms, search">
+      </label>
+      <input type="hidden" name="status" value="{{ status_filter }}">
+      <a href="/archive/export.csv?search={{ search | urlencode }}&status={{ status_filter | urlencode }}" class="button button--primary">Export CSV</a>
+    </form>
+  </div>
+  <div class="page-stack">
+    <p class="soft-note">
+      {% if source == 'database' %}
+        Archive records are currently loading from the private schema.
+      {% else %}
+        This archive view is using the local demo dataset until a database connection is enabled.
+      {% endif %}
+    </p>
+    <div class="pill-strip">
+      {% for option in ['All', 'Verified', 'Draft', 'Flagged'] %}
+      <a href="/archive?search={{ search }}&status={{ option | urlencode }}" hx-get="/archive?search={{ search }}&status={{ option | urlencode }}" hx-target="#archive-table-shell" hx-swap="outerHTML" hx-push-url="true" class="filter-chip{% if status_filter == option %} filter-chip--active{% endif %}" aria-pressed="{{ 'true' if status_filter == option else 'false' }}">{{ option }}</a>
+      {% endfor %}
+    </div>
+    <div class="table-card">
+      <div class="table">
+        <div class="table__head"><span>Vendor / reference</span><span>Invoice date</span><span>Amount</span><span>Status</span><span>Category</span></div>
+        {% if filtered_invoices %}
+          {% for invoice in filtered_invoices %}
+          <article class="table__row">
+            <div><p class="table__primary">{{ invoice.vendorName }}</p><p class="table__secondary">{{ invoice.invoiceNumber }}</p></div>
+            <p class="table__meta">{{ format_short_date(invoice.invoiceDate) }}</p>
+            <p class="table__primary">{{ format_currency(invoice.grossAmount) }}</p>
+            {{ ui.status_pill(invoice.status) }}
+            <p class="table__meta">{{ invoice.category }}</p>
+          </article>
+          {% endfor %}
+        {% else %}
+          <div class="empty-state empty-state--compact"><p>No archived records match the current filters.</p></div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+

@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% import "components/macros.html" as ui %}
+{% block content %}
+<div class="page-stack">
+  <header class="page-header">
+    <div>
+      <p class="page-header__eyebrow">Overview</p>
+      <h1 class="page-header__title">A finance command surface with clearer operational signal.</h1>
+      <p class="page-header__description">Track current totals, recent invoice activity, review debt, and protected-service posture across desktop and mobile.</p>
+    </div>
+    <div class="page-header__actions">
+      <a href="/scan" class="button button--primary">Start capture</a>
+      <a href="/archive" class="button button--ghost">Open archive</a>
+    </div>
+  </header>
+
+  <section class="hero-panel">
+    <div class="page-stack">
+      <div class="page-stack">
+        <p class="page-header__eyebrow">Financial summary</p>
+        <h2 class="hero-panel__title">Current-month invoice load stays readable at a glance.</h2>
+        <p class="hero-panel__body">The dashboard foregrounds current exposure, open review work, and recent documents without exposing the browser to direct database access. Every amount is normalized to EUR and the persistence boundary stays server-side.</p>
+      </div>
+      <div class="hero-panel__actions">
+        <a href="/bills" class="button button--ghost">Review active bills</a>
+        <a href="/review" class="button button--quiet">Open latest review</a>
+      </div>
+    </div>
+    <article class="insight-card">
+      <p class="section-card__eyebrow">Live pulse</p>
+      <p class="insight-card__value">{{ format_currency(gross_total) }}</p>
+      <p class="soft-note">Gross invoice load captured in the current month across uploads, scans, and archived confirmations.</p>
+      <div class="cluster">
+        {{ ui.status_pill(pending_count ~ ' pending') }}
+        {{ ui.status_pill(flagged_count ~ ' flagged', True) }}
+        {{ ui.status_pill('Private schema live' if source == 'database' else 'Demo mode', True) }}
+      </div>
+    </article>
+  </section>
+
+  <section class="metrics-grid">
+    {{ ui.metric_card('Gross cost', format_currency(gross_total), 'Current month captured volume', 'emerald') }}
+    {{ ui.metric_card('Net cost', format_currency(net_total), 'Excluding VAT and fees') }}
+    {{ ui.metric_card('VAT total', format_currency(tax_total), 'All values kept in EUR') }}
+  </section>
+
+  <section class="split-grid">
+    <section class="section-card">
+      <div class="section-card__header"><div><p class="section-card__eyebrow">Documents</p><h2 class="section-card__title">Recent activity</h2></div></div>
+      <div class="list">
+        {% if recent_invoices %}
+          {% for invoice in recent_invoices %}
+          <article class="list-row">
+            <div>
+              <p class="list-row__title">{{ invoice.vendorName }}</p>
+              <p class="list-row__meta">{{ invoice.invoiceNumber }} • {{ invoice.category }}</p>
+            </div>
+            <div class="list-row__value">
+              <p class="list-row__title">{{ format_currency(invoice.grossAmount) }}</p>
+              {{ ui.status_pill(invoice.status) }}
+            </div>
+          </article>
+          {% endfor %}
+        {% else %}
+          <div class="empty-state empty-state--compact"><p>No invoice activity yet. Start with a fresh scan to seed the workflow.</p></div>
+        {% endif %}
+      </div>
+    </section>
+
+    <section class="section-card">
+      <div class="section-card__header"><div><p class="section-card__eyebrow">Curator note</p><h2 class="section-card__title">Operational insight</h2></div></div>
+      <div class="page-stack">
+        <p class="soft-note">Pending review is concentrated in utilities and professional services. The interface keeps those exceptions visible while the trusted persistence surface remains narrow.</p>
+        <div class="three-up">
+          {{ ui.metric_card('Active bills', format_compact_number(active_invoices|length), 'Ready for payment or review') }}
+          {{ ui.metric_card('Archive depth', format_compact_number(archived_invoices|length), 'Processed records retained') }}
+          {{ ui.metric_card('Review debt', format_compact_number(pending_count), 'Draft or pending items') }}
+        </div>
+        <p class="soft-note">
+          Protected surfaces currently enabled:
+          {% if session.protection.database or session.protection.extraction %}
+            {{ ('private database' if session.protection.database else '') ~ (' and ' if session.protection.database and session.protection.extraction else '') ~ ('live extraction' if session.protection.extraction else '') }}.
+          {% else %}
+            none.
+          {% endif %}
+          {% if source == 'database' %}
+            The app is reading from the private schema through the server.
+          {% else %}
+            Without a database connection, the app stays in local demo mode.
+          {% endif %}
+        </p>
+      </div>
+    </section>
+  </section>
+</div>
+{% endblock %}
+

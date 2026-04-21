@@ -1,0 +1,57 @@
+{% import "components/macros.html" as ui %}
+<section class="section-card" id="bills-table-shell">
+  <div class="section-card__header">
+    <div><p class="section-card__eyebrow">Working set</p><h2 class="section-card__title">Active records</h2></div>
+    <form hx-get="/bills" hx-target="#bills-table-shell" hx-swap="outerHTML" hx-push-url="true">
+      <label class="search-field" for="bills-search-input">
+        <span class="visually-hidden">Search active invoices</span>
+        <input id="bills-search-input" class="search-input" type="search" name="search" value="{{ search }}" placeholder="Search vendor, category, or invoice #" hx-trigger="input changed delay:350ms, search">
+      </label>
+      <input type="hidden" name="category" value="{{ active_category }}">
+    </form>
+  </div>
+  <div class="page-stack">
+    <p class="soft-note">
+      {% if source == 'database' %}
+        Records are loading from the private schema through the server-only Postgres connection.
+      {% elif session.protection.database %}
+        The secure database is protected. Sign in to swap this demo surface for live records.
+      {% else %}
+        No database is configured, so this screen is operating on the local demo dataset.
+      {% endif %}
+    </p>
+    <div class="pill-strip">
+      {% for category in categories %}
+      <a href="/bills?search={{ search }}&category={{ category | urlencode }}" hx-get="/bills?search={{ search }}&category={{ category | urlencode }}" hx-target="#bills-table-shell" hx-swap="outerHTML" hx-push-url="true" class="filter-chip{% if active_category == category %} filter-chip--active{% endif %}" aria-pressed="{{ 'true' if active_category == category else 'false' }}">{{ category }}</a>
+      {% endfor %}
+    </div>
+    <div class="table-card">
+      <div class="table">
+        <div class="table__head"><span>Document / merchant</span><span>Invoice date</span><span>Amount</span><span>Status</span><span>Action</span></div>
+        {% if filtered_invoices %}
+          {% for invoice in filtered_invoices %}
+          <article class="table__row">
+            <div>
+              <p class="table__primary">{{ invoice.vendorName }}</p>
+              <p class="table__secondary">{{ invoice.invoiceNumber }} • {{ invoice.category }}</p>
+            </div>
+            <p class="table__meta">{{ format_short_date(invoice.invoiceDate) }}</p>
+            <p class="table__primary">{{ format_currency(invoice.grossAmount) }}</p>
+            {{ ui.status_pill(invoice.status) }}
+            <div class="table__actions">
+              <details class="table__details-shell" hx-get="/bills/{{ invoice.id }}/details" hx-trigger="toggle[open] once" hx-target="find .table__details-body" hx-swap="innerHTML">
+                <summary class="button button--quiet">Details</summary>
+                <div class="table__details-body"></div>
+              </details>
+              <a href="{{ '/archive' if invoice.status == 'Verified' else '/review' }}" class="button button--quiet">{{ 'Open archive' if invoice.status == 'Verified' else 'Review' }}</a>
+            </div>
+          </article>
+          {% endfor %}
+        {% else %}
+          <div class="empty-state empty-state--compact"><p>No active bills match the current filters.</p></div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+

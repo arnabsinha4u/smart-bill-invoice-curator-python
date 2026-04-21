@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-stack">
+  <header class="page-header page-header--stacked">
+    <div>
+      <p class="page-header__eyebrow">About</p>
+      <h1 class="page-header__title">A finance workflow shell with a private operational core.</h1>
+      <p class="page-header__description">This project combines responsive invoice intake, AI-assisted extraction, and human review with a private-schema data model. The design goal is simple: make the workflow legible while keeping the sensitive boundaries narrow and explicit.</p>
+      <p class="soft-note">Published by the Smart Bill Invoice Curator operations team. Updated <time datetime="2026-04-20">April 20, 2026</time>.</p>
+    </div>
+  </header>
+  <div class="split-grid">
+    <section class="section-card">
+      <div class="section-card__header"><div><p class="section-card__eyebrow">Technical posture</p><h2 class="section-card__title">Architecture principles</h2></div></div>
+      <div class="page-stack">
+        <ul class="tips-list">
+          <li>Base tables live in the private `smart_bill_invoice_curator` schema.</li>
+          <li>The app uses direct server-side Postgres access instead of exposing tables through browser-facing REST.</li>
+          <li>Live extraction and secure database access can be gated behind an app-level session.</li>
+        </ul>
+        <p class="soft-note">The intent is to separate the public explanation layer from the operational data layer. Search engines and first-time users should be able to understand the product, while the actual invoice persistence surface remains narrow, auditable, and private by default.</p>
+      </div>
+    </section>
+    <section class="section-card">
+      <div class="section-card__header"><div><p class="section-card__eyebrow">Design</p><h2 class="section-card__title">User experience principles</h2></div></div>
+      <ul class="tips-list">
+        <li>A calm pale-blue system keeps totals, documents, and exceptions readable at a glance.</li>
+        <li>Responsive layouts preserve the same flow on mobile capture and desktop review.</li>
+        <li>Trust content, metadata, and legal pages are public while working routes stay non-indexable.</li>
+      </ul>
+    </section>
+  </div>
+  <section class="section-card">
+    <div class="section-card__header"><div><p class="section-card__eyebrow">Delivery</p><h2 class="section-card__title">Implementation stack</h2></div></div>
+    <div class="page-stack">
+      <p class="soft-note">The app is built on FastAPI, Jinja2, HTMX, plain CSS, optional Groq extraction, and direct Postgres persistence. It targets simple Python deployments while keeping local demo mode usable without a live database.</p>
+      <p class="soft-note">The public site, metadata layer, and legal pages exist to keep the product understandable to search engines and operators, while the actual finance workflow remains intentionally private. That split is deliberate: SEO belongs to the public trust surface, not to the operational routes where invoice data is handled.</p>
+      <div class="cluster">
+        <a href="/contact" class="button button--ghost">Contact operations</a>
+        <a href="/privacy" class="button button--quiet">Read privacy policy</a>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
