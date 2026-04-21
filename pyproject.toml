@@ -5,6 +5,7 @@ description = "FastAPI + HTMX port of Smart Bill Invoice Curator"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
+  "authlib>=1.6.0,<2",
   "fastapi>=0.115.12,<1",
   "httpx>=0.28.1,<1",
   "itsdangerous>=2.2.0,<3",
@@ -62,3 +63,7 @@ packages = ["app", "tests"]
 [[tool.mypy.overrides]]
 module = ["tests.*"]
 disallow_untyped_defs = false
+
+[[tool.mypy.overrides]]
+module = ["authlib.*"]
+ignore_missing_imports = true

@@ -9,10 +9,23 @@ from fastapi.testclient import TestClient
 
 import app.main as main
 from app.repositories import DemoInvoiceRepository
-from app.security import create_password_hash
 from app.workspace import get_workspace_state, list_demo_invoices, save_demo_invoices
 
 TestClientFactory = Callable[..., AbstractContextManager[TestClient]]
+
+
+class FakeAuth0Client:
+    async def authorize_access_token(self, request: object) -> dict[str, object]:
+        return {
+            "userinfo": {
+                "sub": "auth0|finance-ops",
+                "name": "Finance Ops",
+                "email": "finance@example.com",
+            }
+        }
+
+    async def userinfo(self, token: dict[str, object]) -> dict[str, str]:
+        return token["userinfo"]  # type: ignore[return-value]
 
 
 def sample_invoice_payload() -> dict[str, object]:
@@ -92,10 +105,11 @@ def test_invoices_reject_cross_origin_write(client_factory: TestClientFactory) -
 
 def test_invoices_require_auth_when_database_is_enabled(client_factory: TestClientFactory) -> None:
     with client_factory(
+        AUTH_MODE="auth0",
         DATABASE_URL="postgresql://example.invalid/db",
-        APP_USERNAME="finance",
-        APP_PASSWORD_HASH=create_password_hash("secret-pass"),
-        APP_SESSION_SECRET="x" * 32,
+        AUTH0_DOMAIN="tenant.example.auth0.com",
+        AUTH0_CLIENT_ID="client-id",
+        AUTH0_CLIENT_SECRET="client-secret",
     ) as client:
         response = client.get("/api/invoices")
 
@@ -106,7 +120,6 @@ def test_invoices_require_auth_when_database_is_enabled(client_factory: TestClie
 def test_invoices_can_serve_database_source_without_real_database(
     client_factory: TestClientFactory,
     monkeypatch: pytest.MonkeyPatch,
-    origin_headers: dict[str, str],
 ) -> None:
     def fake_invoice_repository_for_request(request, session_status):
         workspace_id, workspace, workspace_cookie_value = get_workspace_state(request)
@@ -117,20 +130,18 @@ def test_invoices_can_serve_database_source_without_real_database(
         return workspace_id, workspace, workspace_cookie_value, "database", repository
 
     monkeypatch.setattr(main, "invoice_repository_for_request", fake_invoice_repository_for_request)
+    monkeypatch.setattr(main, "create_auth0_client", lambda: FakeAuth0Client())
 
     with client_factory(
+        AUTH_MODE="auth0",
         DATABASE_URL="postgresql://example.invalid/db",
-        APP_USERNAME="finance",
-        APP_PASSWORD_HASH=create_password_hash("secret-pass"),
-        APP_SESSION_SECRET="x" * 32,
+        AUTH0_DOMAIN="tenant.example.auth0.com",
+        AUTH0_CLIENT_ID="client-id",
+        AUTH0_CLIENT_SECRET="client-secret",
     ) as client:
-        login = client.post(
-            "/api/session",
-            headers=origin_headers,
-            json={"username": "finance", "password": "secret-pass"},
-        )
+        login = client.get("/auth/callback", follow_redirects=False)
         response = client.get("/api/invoices")
 
-    assert login.status_code == 200
+    assert login.status_code == 303
     assert response.status_code == 200
     assert response.json()["source"] == "database"

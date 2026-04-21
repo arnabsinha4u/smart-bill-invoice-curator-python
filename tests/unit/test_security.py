@@ -34,7 +34,7 @@ def test_session_token_expires_when_clock_passes_expiry(monkeypatch: pytest.Monk
 
 
 def test_workspace_cookie_round_trip() -> None:
-    settings = Settings(site_url="http://testserver", env="test", app_session_secret="x" * 32)
+    settings = Settings(site_url="http://testserver", env="test", workspace_state_secret="workspace-secret")
     cookie = create_workspace_cookie_value("workspace-123", settings)
 
     assert verify_workspace_cookie_value(cookie, settings) == "workspace-123"

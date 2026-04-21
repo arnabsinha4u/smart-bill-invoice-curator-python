@@ -4,6 +4,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
+AuthMode = Literal["auth0", "legacy"]
+SessionProvider = AuthMode
 InvoiceStatus = Literal["Verified", "Pending Review", "Draft", "Flagged"]
 InvoiceCategory = Literal[
     "Software",
@@ -108,6 +110,10 @@ class SessionStatus(BaseModel):
     configured: bool
     authenticated: bool
     protection: SessionProtection
+    provider: SessionProvider
+    subject: str | None = None
+    displayName: str | None = None
+    email: str | None = None
     username: str | None = None
 
 
@@ -115,4 +121,3 @@ class ExtractRequest(BaseModel):
     fileName: str
     mimeType: str
     dataUrl: str
-

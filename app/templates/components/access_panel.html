@@ -5,6 +5,8 @@
 {% if session.protection.database %}{% set _ = protected_surfaces.append('private database') %}{% endif %}
 {% if session.protection.extraction %}{% set _ = protected_surfaces.append('live extraction') %}{% endif %}
 {% set surface_summary = protected_surfaces|join(' and ') if protected_surfaces else 'demo mode' %}
+{% set auth0_mode = session.provider == 'auth0' %}
+{% set identity_label = session.displayName or session.email or session.username or 'Authorized operator' %}
 
 {% if not session.configured %}
 <section class="{{ panel_class }}">
@@ -17,15 +19,23 @@
   </div>
   <p class="soft-note">
     {% if session.protection.database or session.protection.extraction %}
-      Protected features are enabled, but `APP_USERNAME`, `APP_PASSWORD_HASH`, and a 32+ character `APP_SESSION_SECRET` are still missing.
+      {% if auth0_mode %}
+        Protected features are enabled, but `AUTH0_DOMAIN`, `AUTH0_CLIENT_ID`, `AUTH0_CLIENT_SECRET`, and `SESSION_SECRET` are still missing.
+      {% else %}
+        Protected features are enabled, but `APP_USERNAME`, `APP_PASSWORD_HASH`, and a 32+ character `APP_SESSION_SECRET` are still missing.
+      {% endif %}
     {% else %}
       Application-level sign-in is optional until you enable live extraction or the private database connection.
     {% endif %}
   </p>
   {% if not compact %}
   <p class="soft-note">
-    Generate a password hash with <code>python -c "from app.security import create_password_hash; print(create_password_hash('your-password'))"</code>
-    and add the credentials to your environment.
+    {% if auth0_mode %}
+      Configure Auth0 for this origin and add the tenant credentials to your environment before protecting live services.
+    {% else %}
+      Generate a password hash with <code>python -c "from app.security import create_password_hash; print(create_password_hash('your-password'))"</code>
+      and add the credentials to your environment.
+    {% endif %}
   </p>
   {% endif %}
 </section>
@@ -38,12 +48,16 @@
     </div>
     {{ ui.status_pill('Session active', True) }}
   </div>
-  <p class="soft-note">{{ session.username or 'Authorized operator' }} can use {{ surface_summary }}.</p>
+  <p class="soft-note">{{ identity_label }} can use {{ surface_summary }}.</p>
   <div class="cluster">
+    {% if auth0_mode %}
+    <a href="/auth/logout" class="button button--ghost">Sign out</a>
+    {% else %}
     <form hx-post="/login/logout" hx-swap="none">
       <input type="hidden" name="compact" value="{{ 1 if compact else 0 }}">
       <button type="submit" class="button button--ghost">Sign out</button>
     </form>
+    {% endif %}
     <a href="{{ '/dashboard' if is_login_page else '/login' }}" class="button button--quiet">{{ 'Go to dashboard' if is_login_page else 'Open access page' }}</a>
   </div>
   {% if error %}
@@ -60,8 +74,18 @@
     {{ ui.status_pill('Protected', True) }}
   </div>
   <p class="soft-note">
-    Sign in to use {{ surface_summary }}. Session cookies stay same-site, HTTP-only, and expire after 12 hours.
+    {% if auth0_mode %}
+      Continue with Auth0 to use {{ surface_summary }}.
+    {% else %}
+      Sign in to use {{ surface_summary }}. Session cookies stay same-site, HTTP-only, and expire after 12 hours.
+    {% endif %}
   </p>
+  {% if auth0_mode %}
+  <div class="cluster">
+    <a href="/auth/login" class="button button--primary">Continue with Auth0</a>
+    <a href="{{ '/dashboard' if is_login_page else '/login' }}" class="button button--quiet">{{ 'Back to dashboard' if is_login_page else 'Open access page' }}</a>
+  </div>
+  {% else %}
   <form class="page-stack" hx-post="/login/panel" hx-target="closest .access-panel" hx-swap="outerHTML">
     <input type="hidden" name="compact" value="{{ 1 if compact else 0 }}">
     <div class="field-grid field-grid--single">
@@ -79,9 +103,9 @@
       <a href="{{ '/dashboard' if is_login_page else '/login' }}" class="button button--quiet">{{ 'Back to dashboard' if is_login_page else 'Open access page' }}</a>
     </div>
   </form>
+  {% endif %}
   {% if error %}
   <p class="soft-note soft-note--danger" role="status" aria-live="polite">{{ error }}</p>
   {% endif %}
 </section>
 {% endif %}
-

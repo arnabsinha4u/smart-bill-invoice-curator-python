@@ -136,7 +136,8 @@ def build_base_context(
     ):
         access_status = "Secure actions locked"
     elif session_status.authenticated:
-        access_status = f"Signed in as {session_status.username}" if session_status.username else "Signed in"
+        principal = session_status.displayName or session_status.email or session_status.username
+        access_status = f"Signed in as {principal}" if principal else "Signed in"
     elif session_status.configured:
         access_status = "Access available"
     else:

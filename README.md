@@ -24,6 +24,13 @@ uv sync --extra dev
 
 Copy `.env.example` if you want to enable app auth, Groq extraction, or a live Postgres connection.
 
+The app now supports two auth modes:
+
+- `AUTH_MODE=auth0`: primary production path using Auth0 web-app login
+- `AUTH_MODE=legacy`: local fallback using `APP_USERNAME`, `APP_PASSWORD_HASH`, and `APP_SESSION_SECRET`
+
+Auth0 mode requires `AUTH0_DOMAIN`, `AUTH0_CLIENT_ID`, `AUTH0_CLIENT_SECRET`, and `SESSION_SECRET`.
+
 ## Run
 
 ```bash

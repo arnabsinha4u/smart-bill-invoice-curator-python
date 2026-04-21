@@ -13,7 +13,7 @@
       <h1 class="landing-hero__title">A responsive invoice workspace shaped by a simple, high-trust design system.</h1>
       <p class="page-header__description landing-hero__body">
         Smart Bill Invoice Curator pairs mobile capture, AI-assisted extraction, review, and archive-ready persistence with a private Postgres schema.
-        The public pages remain indexable for trust and discovery while operational routes stay out of crawler scope and behind app-level controls when secure services are enabled.
+        The public pages remain indexable for trust and discovery while operational routes stay out of crawler scope and behind provider-based controls when secure services are enabled.
       </p>
       <div class="cluster">
         <a href="/dashboard" class="button button--primary">Open dashboard</a>
@@ -122,7 +122,7 @@
         </p>
         <ul class="tips-list">
           <li>Uploads run through bounded request validation and rate limiting.</li>
-          <li>Session cookies are same-site, HTTP-only, and HMAC-signed.</li>
+          <li>Auth0 is the primary login path, with the signed-cookie flow retained only as a local development fallback.</li>
           <li>Robots disallow operational routes while trust pages stay crawlable.</li>
         </ul>
       </div>
@@ -150,4 +150,3 @@
   </section>
 </div>
 {% endblock %}
-

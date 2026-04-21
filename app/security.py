@@ -6,18 +6,34 @@ import hmac
 import json
 import secrets
 import time
+from collections.abc import Mapping
 from dataclasses import dataclass
+from typing import Any
+from urllib.parse import urlencode
 
+from authlib.integrations.starlette_client import OAuth
+from fastapi import Request
 from itsdangerous import BadSignature, URLSafeSerializer
 
 from app.config import Settings, get_settings
-from app.schemas import SessionProtection
+from app.schemas import SessionProtection, SessionStatus
+
+AUTH0_SESSION_KEY = "sbic_auth0_identity"
 
 
 @dataclass(frozen=True)
 class SessionPayload:
     usr: str
     exp: int
+
+
+@dataclass(frozen=True)
+class SessionIdentity:
+    provider: str
+    subject: str | None = None
+    display_name: str | None = None
+    email: str | None = None
+    username: str | None = None
 
 
 def _base64url_encode(value: str) -> str:
@@ -55,7 +71,12 @@ def verify_password(password: str, stored_hash: str) -> bool:
     return hmac.compare_digest(actual_hash, expected_bytes)
 
 
-def is_app_auth_configured(settings: Settings | None = None) -> bool:
+def get_auth_mode(settings: Settings | None = None) -> str:
+    cfg = settings or get_settings()
+    return "auth0" if cfg.auth_mode == "auth0" else "legacy"
+
+
+def is_legacy_auth_configured(settings: Settings | None = None) -> bool:
     cfg = settings or get_settings()
     return bool(
         cfg.app_username
@@ -63,6 +84,20 @@ def is_app_auth_configured(settings: Settings | None = None) -> bool:
         and cfg.app_session_secret
         and len(cfg.app_session_secret) >= cfg.min_session_secret_length
     )
+
+
+def is_auth0_configured(settings: Settings | None = None) -> bool:
+    cfg = settings or get_settings()
+    return bool(cfg.auth0_domain_url and cfg.auth0_client_id and cfg.auth0_client_secret and cfg.session_secret)
+
+
+def is_auth_configured(settings: Settings | None = None) -> bool:
+    cfg = settings or get_settings()
+    return is_auth0_configured(cfg) if get_auth_mode(cfg) == "auth0" else is_legacy_auth_configured(cfg)
+
+
+def is_app_auth_configured(settings: Settings | None = None) -> bool:
+    return is_auth_configured(settings)
 
 
 def get_workspace_protection(settings: Settings | None = None) -> SessionProtection:
@@ -123,6 +158,112 @@ def verify_workspace_cookie_value(value: str | None, settings: Settings | None =
         return None
     workspace_id = payload.get("wid")
     return workspace_id if isinstance(workspace_id, str) else None
+
+
+def normalize_auth0_identity(payload: Mapping[str, object]) -> SessionIdentity:
+    raw_subject = payload.get("sub")
+    raw_email = payload.get("email")
+    subject = raw_subject if isinstance(raw_subject, str) else None
+    email = raw_email if isinstance(raw_email, str) else None
+    display_name = next(
+        (
+            value
+            for value in (payload.get("name"), payload.get("nickname"), payload.get("given_name"))
+            if isinstance(value, str) and value
+        ),
+        None,
+    )
+    username: str | None = display_name or email or subject
+    return SessionIdentity(
+        provider="auth0",
+        subject=subject,
+        display_name=display_name,
+        email=email,
+        username=username,
+    )
+
+
+def legacy_session_identity_from_request(request: Request, settings: Settings | None = None) -> SessionIdentity | None:
+    cfg = settings or get_settings()
+    payload = verify_session_token(request.cookies.get(cfg.session_cookie_name), cfg)
+    if payload is None:
+        return None
+    return SessionIdentity(
+        provider="legacy",
+        subject=payload.usr,
+        display_name=payload.usr,
+        username=payload.usr,
+    )
+
+
+def auth0_session_identity_from_request(request: Request, settings: Settings | None = None) -> SessionIdentity | None:
+    cfg = settings or get_settings()
+    if not is_auth0_configured(cfg):
+        return None
+    raw_payload = request.session.get(AUTH0_SESSION_KEY)
+    if not isinstance(raw_payload, dict):
+        return None
+    return normalize_auth0_identity(raw_payload)
+
+
+def session_identity_from_request(request: Request, settings: Settings | None = None) -> SessionIdentity | None:
+    cfg = settings or get_settings()
+    if not is_auth_configured(cfg):
+        return None
+    if get_auth_mode(cfg) == "auth0":
+        return auth0_session_identity_from_request(request, cfg)
+    return legacy_session_identity_from_request(request, cfg)
+
+
+def session_status_from_request(request: Request, settings: Settings | None = None) -> SessionStatus:
+    cfg = settings or get_settings()
+    identity = session_identity_from_request(request, cfg)
+    return SessionStatus(
+        configured=is_auth_configured(cfg),
+        authenticated=bool(identity),
+        protection=get_workspace_protection(cfg),
+        provider=get_auth_mode(cfg),
+        subject=identity.subject if identity else None,
+        displayName=identity.display_name if identity else None,
+        email=identity.email if identity else None,
+        username=identity.username if identity else None,
+    )
+
+
+def create_auth0_client(settings: Settings | None = None) -> Any:
+    cfg = settings or get_settings()
+    if not is_auth0_configured(cfg) or cfg.auth0_domain_url is None:
+        raise RuntimeError("Auth0 is not configured.")
+    oauth = OAuth()
+    oauth.register(
+        name="auth0",
+        client_id=cfg.auth0_client_id,
+        client_secret=cfg.auth0_client_secret,
+        server_metadata_url=f"{cfg.auth0_domain_url}/.well-known/openid-configuration",
+        client_kwargs={"scope": cfg.auth0_scope},
+    )
+    client = oauth.create_client("auth0")
+    if client is None:
+        raise RuntimeError("Auth0 client initialization failed.")
+    return client
+
+
+def store_auth0_identity(request: Request, payload: Mapping[str, object]) -> SessionIdentity:
+    identity = normalize_auth0_identity(payload)
+    request.session[AUTH0_SESSION_KEY] = dict(payload)
+    return identity
+
+
+def clear_auth0_identity(request: Request) -> None:
+    request.session.pop(AUTH0_SESSION_KEY, None)
+
+
+def build_auth0_logout_url(settings: Settings | None = None) -> str:
+    cfg = settings or get_settings()
+    if cfg.auth0_domain_url is None or cfg.auth0_client_id is None:
+        raise RuntimeError("Auth0 is not configured.")
+    query = urlencode({"client_id": cfg.auth0_client_id, "returnTo": cfg.auth0_post_logout_url})
+    return f"{cfg.auth0_domain_url}/v2/logout?{query}"
 
 
 def time_now_ms() -> int:

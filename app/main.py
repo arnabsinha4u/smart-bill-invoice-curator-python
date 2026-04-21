@@ -9,15 +9,16 @@ from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from io import StringIO
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 from urllib.parse import quote
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, Response, UploadFile
-from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse
+from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
 from starlette.middleware.gzip import GZipMiddleware
+from starlette.middleware.sessions import SessionMiddleware
 
 from app.config import get_settings
 from app.db_bootstrap import initialize_database
@@ -37,11 +38,17 @@ from app.presentation import build_base_context, render_template
 from app.repositories import DatabaseInvoiceRepository, DemoInvoiceRepository
 from app.schemas import DataSource, DraftExtraction, InvoiceApiPayload, InvoiceRecord, SessionStatus
 from app.security import (
+    build_auth0_logout_url,
+    clear_auth0_identity,
+    create_auth0_client,
     create_session_token,
+    get_auth_mode,
     get_workspace_protection,
-    is_app_auth_configured,
+    is_auth0_configured,
+    is_legacy_auth_configured,
+    session_status_from_request,
+    store_auth0_identity,
     verify_password,
-    verify_session_token,
 )
 from app.site import SITE_NAME, PageMeta, build_page_meta
 from app.validation import draft_from_form, validate_extract_payload, validate_invoice_payload
@@ -117,6 +124,14 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(title=SITE_NAME, lifespan=lifespan)
+app.add_middleware(
+    SessionMiddleware,
+    secret_key=get_settings().session_secret,
+    session_cookie=get_settings().session_state_cookie_name,
+    same_site="lax",
+    https_only=get_settings().is_production,
+    max_age=get_settings().session_duration_seconds,
+)
 app.add_middleware(GZipMiddleware, minimum_size=500)
 app.add_middleware(SecurityHeadersMiddleware)
 app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="static")
@@ -124,18 +139,6 @@ app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="stat
 
 def htmx_request(request: Request) -> bool:
     return request.headers.get("HX-Request", "").lower() == "true"
-
-
-def session_status_from_request(request: Request) -> SessionStatus:
-    settings = get_settings()
-    token = request.cookies.get(settings.session_cookie_name)
-    session = verify_session_token(token)
-    return SessionStatus(
-        configured=is_app_auth_configured(),
-        authenticated=bool(session),
-        username=session.usr if session else None,
-        protection=get_workspace_protection(),
-    )
 
 
 InvoiceRepositorySelection = tuple[
@@ -165,7 +168,7 @@ def require_database_session(request: Request) -> None:
     if not session_status.protection.database:
         return
     if not session_status.configured:
-        raise HttpError(503, "Database access is protected but application authentication is not configured.", "auth_not_configured")
+        raise HttpError(503, "Database access is protected but active authentication is not configured.", "auth_not_configured")
     if not session_status.authenticated:
         raise HttpError(401, "Sign in to access the secure workspace.", "auth_required")
 
@@ -175,9 +178,7 @@ def require_extraction_session(request: Request) -> None:
     if not session_status.protection.extraction:
         return
     if not session_status.configured:
-        raise HttpError(
-            503, "Live extraction is protected but application authentication is not configured.", "auth_not_configured"
-        )
+        raise HttpError(503, "Live extraction is protected but active authentication is not configured.", "auth_not_configured")
     if not session_status.authenticated:
         raise HttpError(401, "Sign in to use live extraction.", "auth_required")
 
@@ -466,6 +467,43 @@ async def login_page(request: Request) -> Response:
     )
 
 
+@app.get("/auth/login")
+async def auth0_login(request: Request) -> Response:
+    if get_auth_mode() != "auth0":
+        return RedirectResponse("/login", status_code=303)
+    if not is_auth0_configured():
+        raise HttpError(503, "Auth0 mode is enabled, but Auth0 is not configured.", "auth_not_configured")
+    client = create_auth0_client()
+    response = await client.authorize_redirect(request, get_settings().auth0_callback_url)
+    return cast(Response, response)
+
+
+@app.get("/auth/callback")
+async def auth0_callback(request: Request) -> Response:
+    if get_auth_mode() != "auth0":
+        return RedirectResponse("/login", status_code=303)
+    if not is_auth0_configured():
+        raise HttpError(503, "Auth0 mode is enabled, but Auth0 is not configured.", "auth_not_configured")
+    client = create_auth0_client()
+    token = await client.authorize_access_token(request)
+    userinfo = token.get("userinfo")
+    if not isinstance(userinfo, dict):
+        fetched_userinfo = await client.userinfo(token=token)
+        userinfo = fetched_userinfo if isinstance(fetched_userinfo, dict) else None
+    if not isinstance(userinfo, dict):
+        raise HttpError(502, "Auth0 did not return a usable user profile.", "auth_callback_failed")
+    store_auth0_identity(request, userinfo)
+    return RedirectResponse("/dashboard", status_code=303)
+
+
+@app.get("/auth/logout")
+async def auth0_logout(request: Request) -> Response:
+    if get_auth_mode() != "auth0":
+        return RedirectResponse("/login", status_code=303)
+    clear_auth0_identity(request)
+    return RedirectResponse(build_auth0_logout_url(), status_code=303)
+
+
 def render_access_panel_fragment(request: Request, *, compact: bool, error: str | None = None) -> Response:
     session = session_status_from_request(request)
     _, _, workspace_cookie_value, source, _ = invoice_repository_for_request(request, session)
@@ -492,14 +530,16 @@ async def login_panel(
 ) -> Response:
     assert_same_origin(request)
     enforce_rate_limit(key=f"session:post:{get_client_address(request)}", limit=8, window_ms=10 * 60_000)
+    if get_auth_mode() != "legacy":
+        return render_access_panel_fragment(request, compact=compact, error="Use Auth0 login when Auth0 mode is enabled.")
     settings = get_settings()
-    if not is_app_auth_configured():
-        return render_access_panel_fragment(request, compact=compact, error="Application authentication is not configured.")
+    if not is_legacy_auth_configured():
+        return render_access_panel_fragment(request, compact=compact, error="Legacy authentication is not configured.")
     if username.strip() != (settings.app_username or "") or not verify_password(password, settings.app_password_hash or ""):
         return render_access_panel_fragment(request, compact=compact, error="Invalid credentials.")
     token = create_session_token(username.strip())
     if token is None:
-        return render_access_panel_fragment(request, compact=compact, error="Application authentication is not configured.")
+        return render_access_panel_fragment(request, compact=compact, error="Legacy authentication is not configured.")
     response = Response(status_code=204)
     response.headers["HX-Refresh"] = "true"
     response.set_cookie(
@@ -518,6 +558,8 @@ async def login_panel(
 async def logout_panel(request: Request, compact: bool = Form(False)) -> Response:
     assert_same_origin(request)
     enforce_rate_limit(key=f"session:delete:{get_client_address(request)}", limit=20, window_ms=10 * 60_000)
+    if get_auth_mode() != "legacy":
+        return RedirectResponse(get_settings().auth0_logout_path, status_code=303)
     response = Response(status_code=204)
     response.headers["HX-Refresh"] = "true"
     response.set_cookie(
@@ -944,10 +986,12 @@ async def api_session_post(request: Request) -> Response:
     try:
         assert_same_origin(request)
         enforce_rate_limit(key=f"session:post:{get_client_address(request)}", limit=8, window_ms=10 * 60_000)
-        if not is_app_auth_configured():
+        if get_auth_mode() != "legacy":
+            raise HttpError(405, "Use /auth/login when Auth0 mode is enabled.", "auth_mode_forbidden")
+        if not is_legacy_auth_configured():
             raise HttpError(
                 503,
-                "Application authentication is not configured. Set APP_USERNAME, APP_PASSWORD_HASH, and a 32+ character APP_SESSION_SECRET.",
+                "Legacy authentication is not configured. Set APP_USERNAME, APP_PASSWORD_HASH, and a 32+ character APP_SESSION_SECRET.",
                 "auth_not_configured",
             )
         body = await read_json_body(request, get_settings().login_body_limit_bytes)
@@ -965,6 +1009,9 @@ async def api_session_post(request: Request) -> Response:
         payload = SessionStatus(
             configured=True,
             authenticated=True,
+            provider="legacy",
+            subject=username,
+            displayName=username,
             username=username,
             protection=get_workspace_protection(),
         )
@@ -989,11 +1036,14 @@ async def api_session_delete(request: Request) -> Response:
     try:
         assert_same_origin(request)
         enforce_rate_limit(key=f"session:delete:{get_client_address(request)}", limit=20, window_ms=10 * 60_000)
+        if get_auth_mode() != "legacy":
+            raise HttpError(405, "Use /auth/logout when Auth0 mode is enabled.", "auth_mode_forbidden")
         _, _, workspace_cookie_value = get_workspace_state(request)
         payload = SessionStatus(
-            configured=is_app_auth_configured(),
+            configured=is_legacy_auth_configured(),
             authenticated=False,
             protection=get_workspace_protection(),
+            provider="legacy",
             username=None,
         )
         response = json_no_store(payload.model_dump())

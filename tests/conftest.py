@@ -21,6 +21,12 @@ TestClientFactory = Callable[..., AbstractContextManager[TestClient]]
 ENV_KEYS = [
     "ENV",
     "SITE_URL",
+    "AUTH_MODE",
+    "AUTH0_DOMAIN",
+    "AUTH0_CLIENT_ID",
+    "AUTH0_CLIENT_SECRET",
+    "AUTH0_SCOPE",
+    "SESSION_SECRET",
     "DATABASE_URL",
     "POSTGRES_URL",
     "SUPABASE_DB_URL",
